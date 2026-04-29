@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Google Review Analyzer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  </head>
+  <body class="bg-slate-950 text-slate-100 min-h-screen">
+    <div class="max-w-7xl mx-auto px-4 py-6">
+      <header class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <div>
+          <p class="text-sm text-cyan-300 uppercase tracking-[0.2em]">Sentiment Analytics</p>
+          <h1 class="mt-2 text-3xl font-semibold">Google Review Analyzer</h1>
+          <p class="mt-2 text-slate-400 max-w-2xl">Paste raw review text and instantly analyze sentiment with an AI-powered dashboard.</p>
+        </div>
+        <div class="rounded-3xl bg-slate-900/70 p-4 shadow-lg ring-1 ring-white/10">
+          <p class="text-sm text-slate-400">Powered by FastAPI • OpenAI • SQLite • Chart.js</p>
+        </div>
+      </header>
+
+      <section class="mt-8 grid gap-6 lg:grid-cols-[1.4fr_1fr]">
+        <div class="rounded-3xl bg-slate-900/80 p-6 shadow-xl ring-1 ring-white/10">
+          <div class="flex items-center justify-between mb-5">
+            <div>
+              <h2 class="text-xl font-semibold">Analyze Reviews</h2>
+              <p class="mt-1 text-slate-500">Paste multiple reviews or a single review text.</p>
+            </div>
+          </div>
+
+          <form id="analyzeForm" class="space-y-4">
+            <label class="block">
+              <span class="text-slate-300">Review text</span>
+              <textarea
+                id="reviewsInput"
+                rows="8"
+                class="mt-2 w-full rounded-2xl border border-slate-700 bg-slate-950 px-4 py-3 text-slate-100 focus:border-cyan-400 focus:outline-none focus:ring-2 focus:ring-cyan-400/20"
+                placeholder="Paste raw reviews here. Separate multiple reviews with blank lines or new lines."
+              ></textarea>
+            </label>
+
+            <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <button
+                id="analyzeButton"
+                type="submit"
+                class="inline-flex items-center justify-center rounded-2xl bg-cyan-500 px-6 py-3 text-base font-semibold text-slate-950 transition hover:bg-cyan-400"
+              >
+                Analyze Reviews
+              </button>
+              <div id="loadingSpinner" class="hidden items-center gap-2 text-slate-300">
+                <div class="h-4 w-4 animate-spin rounded-full border-2 border-cyan-400 border-t-transparent"></div>
+                <span>Analyzing...</span>
+              </div>
+            </div>
+
+            <p id="errorMessage" class="hidden rounded-2xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-200"></p>
+          </form>
+
+          <div class="mt-8 rounded-3xl bg-slate-950/80 p-5 ring-1 ring-white/10">
+            <h3 class="text-lg font-semibold">Summary</h3>
+            <p id="summaryText" class="mt-3 text-slate-400">Submit reviews to see a short AI summary.</p>
+          </div>
+        </div>
+
+        <div class="space-y-6">
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div class="rounded-3xl bg-slate-900/80 p-5 shadow-xl ring-1 ring-white/10">
+              <p class="text-sm uppercase tracking-[0.2em] text-slate-500">Total Reviews</p>
+              <p id="totalCount" class="mt-4 text-4xl font-semibold text-white">0</p>
+            </div>
+            <div class="rounded-3xl bg-slate-900/80 p-5 shadow-xl ring-1 ring-white/10">
+              <p class="text-sm uppercase tracking-[0.2em] text-slate-500">Sentiment Score</p>
+              <p id="scoreValue" class="mt-4 text-4xl font-semibold text-cyan-300">0%</p>
+            </div>
+          </div>
+
+          <div class="grid gap-4 sm:grid-cols-3">
+            <div class="rounded-3xl bg-slate-900/80 p-5 shadow-xl ring-1 ring-white/10">
+              <p class="text-sm uppercase tracking-[0.2em] text-slate-500">Positive</p>
+              <p id="positiveCount" class="mt-4 text-3xl font-semibold text-emerald-400">0</p>
+            </div>
+            <div class="rounded-3xl bg-slate-900/80 p-5 shadow-xl ring-1 ring-white/10">
+              <p class="text-sm uppercase tracking-[0.2em] text-slate-500">Neutral</p>
+              <p id="neutralCount" class="mt-4 text-3xl font-semibold text-slate-300">0</p>
+            </div>
+            <div class="rounded-3xl bg-slate-900/80 p-5 shadow-xl ring-1 ring-white/10">
+              <p class="text-sm uppercase tracking-[0.2em] text-slate-500">Negative</p>
+              <p id="negativeCount" class="mt-4 text-3xl font-semibold text-rose-400">0</p>
+            </div>
+          </div>
+
+          <div class="grid gap-6">
+            <div class="rounded-3xl bg-slate-900/80 p-5 shadow-xl ring-1 ring-white/10">
+              <h3 class="text-base font-semibold text-slate-100">Sentiment Distribution</h3>
+              <canvas id="pieChart" class="mt-5"></canvas>
+            </div>
+            <div class="rounded-3xl bg-slate-900/80 p-5 shadow-xl ring-1 ring-white/10">
+              <h3 class="text-base font-semibold text-slate-100">Reviews Over Time</h3>
+              <canvas id="barChart" class="mt-5"></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="mt-10 rounded-3xl bg-slate-900/80 p-6 shadow-xl ring-1 ring-white/10">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-xl font-semibold">Recent Reviews</h2>
+          <p class="text-sm text-slate-500">Text, sentiment, and reason</p>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="min-w-full divide-y divide-slate-800 text-left text-sm">
+            <thead>
+              <tr>
+                <th class="px-4 py-3 text-slate-400">Review</th>
+                <th class="px-4 py-3 text-slate-400">Sentiment</th>
+                <th class="px-4 py-3 text-slate-400">Reason</th>
+                <th class="px-4 py-3 text-slate-400">Timestamp</th>
+              </tr>
+            </thead>
+            <tbody id="reviewsTable" class="divide-y divide-slate-800"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <script src="script.js"></script>
+  </body>
+</html>
